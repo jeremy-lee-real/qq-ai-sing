@@ -283,6 +283,10 @@ node scripts/check-deps.mjs path/to/qq-bridge/src/bridge.js
 ## 已知限制
 
 - **QQ 语音消息会被转 SILK**，接收端不保证无损。本地 WAV 母带才是原始质量。
+- **一条语音多长由桥接的 `socialV2.voice.maxSeconds` 决定（默认 300 秒）**，
+  超了按这个值切段。如果你发现「一次只能发一分钟」，先查这个值是不是被配成了 60，
+  见 [BRIDGE_WIRING.md](docs/BRIDGE_WIRING.md#语音能发多长socialv2voicemaxseconds)。
+  这跟 QQ 会员等级无关（那组限制管的是手机客户端录音时长，本链路不录音）。
 - **不做演唱边界推断**：漏进人声轨的乐器可能被 RVC 变形成伪人声。这是刻意的取舍。
 - **显存 4 GB 起**（RVC 上游对 ≤4 GB 有专门的保守分块档，本项目自动选用）。
   8 GB 时整首约 5～15 分钟；4 GB 明显更慢。

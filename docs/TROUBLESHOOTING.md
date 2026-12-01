@@ -267,12 +267,32 @@ $env:SING_BACKEND = "dml"    # 或 cuda
 
 自动重发的后果是群里收到两条一样的语音。
 
+### 语音一次只有一分钟（或明显比别人的短）
+
+**原因**：几乎都是 `qq-bridge/config.json` 里 `socialV2.voice.maxSeconds` 被配成了 `60`（或别的偏小值）。
+流水线发送前会向桥接预检读 `limits.maxSeconds`，再按 `min(maxSeconds - 1, 295)` 切段，
+所以 `60` 会变成**每段 59 秒**。这个值配小了不会报错、不会警告，只会安静地切段。
+
+**怎么办**：
+
+1. 打开你的 `qq-bridge/config.json`，找 `socialV2.voice.maxSeconds`；
+2. 改成 `300`（默认，5 分钟）；
+3. **重启桥接** —— `loadConfig()` 只在启动时读一次，不热加载；
+4. 核对生效值：看任务目录里的 `qq-send-manifest.json`，`limits.maxSeconds` 应为 300。
+
+> 注意 `maxSeconds` 在 `socialV2.voice` 段，**不在** `socialV2.sing` 段，很容易找错地方。
+> 配置细节见 [BRIDGE_WIRING.md 第四节](BRIDGE_WIRING.md#语音能发多长socialv2voicemaxseconds)。
+>
+> 这个上限与 QQ 会员等级无关：会员那组限制（60 秒 / 3 分钟 / 5 分钟）是手机客户端
+> **按住录音**能录多长；本链路是本地 MP3 交协议端编 SILK 直传，没有录音动作，不受它约束。
+
 ### 语音时长被截断
 
-**原因**：桥接有 300 秒上限，超了会被拒或截断。
+**原因**：桥接的 `socialV2.voice.maxSeconds` 是硬上限（默认 300 秒），超了会被拒或截断。
 
-**怎么办**：`cover_job.py` 会在 295 秒处主动截断并淡出。如果不想截，
-改成发文件附件而不是语音条。
+**怎么办**：`cover_job.py` 会在 295 秒处主动截断并淡出（留 5 秒余量）。
+如果确实不能截，改成发文件附件而不是语音条；单纯把 `maxSeconds` 调大并不能解决超长问题，
+只是换一个截断点。
 
 ### QQ 里的音质和本地 WAV 不一样
 
